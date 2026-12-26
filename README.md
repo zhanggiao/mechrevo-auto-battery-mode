@@ -1,5 +1,7 @@
 # Mechrevo Auto Battery Mode
 
+中文 | [English](#english)
+
 机械革命笔记本电池保护模式自动切换工具。
 
 - **接上电源（AC）**：自动切换到 **工作站模式**
@@ -116,5 +118,130 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - 使用本工具产生的任何问题由使用者自行承担。
 
 ## 开源协议
+
+[MIT License](LICENSE)
+
+---
+
+<a id="english"></a>
+
+# Mechrevo Auto Battery Mode (English)
+
+An automatic battery protection mode switcher for MECHREVO laptops.
+
+- **Plugged in (AC)**: Automatically switches to **Workstation / Healthy Mode** (`工作站模式`)
+- **On battery (DC)**: Automatically switches to **Long-life / High Capacity Mode** (`长效模式`)
+
+This lightweight system tray utility only triggers once when the power state actually changes. At all other times it stays completely idle and never overrides your manual settings in Control Center.
+
+## Development & Test Environment
+
+Built and tested on the author's **MECHREVO Yaoshi 16 Ultra (`耀世16 Ultra`)**:
+
+| Component | Version |
+| --- | --- |
+| Model | MECHREVO Yaoshi 16 Ultra |
+| OS | Windows 11 |
+| MECHREVO Control Center | 5.56.51.53 |
+| GCUService | 1.0.2.70 |
+| GCUBridge | 1.0.1.10 |
+
+## Compatibility
+
+### Supported Models
+
+Theoretically compatible with all laptops running **MECHREVO Control Center** (and similar Uniwill/Tongfang Control Center 3 builds). You can self-check using two criteria:
+
+1. The **Battery** page in Control Center provides the three battery protection modes: **Workstation / Balanced / Long-life** (`工作站模式 / 平衡模式 / 长效模式`);
+2. The `GCUBridge` service is running in the background (check **Task Manager → Services**).
+
+If both apply, it will likely work. Models other than Yaoshi 16 Ultra have not been tested—feel free to report your model and results in Issues.
+
+> [!NOTE]
+> Future updates to Control Center may change internal interfaces and break compatibility. If that happens, please open an issue and include your Control Center version.
+
+### Detection Criteria
+
+This tool **relies solely on the power source type reported by Windows (AC / DC)**:
+
+- Windows reports **AC power (Online)** → switches to Workstation Mode
+- Windows reports **Battery power (Offline)** → switches to Long-life Mode
+
+It does not inspect charger wattage or whether the battery is actively charging.
+
+### About USB Type-C Power Delivery
+
+Whether USB Type-C charging triggers automatic switching **depends on your specific setup**, primarily on whether Windows recognizes the Type-C power source as AC power. Factors include:
+
+- Your laptop model's USB-C PD charging support;
+- Charger wattage and PD protocol negotiation;
+- Non-OEM power sources such as docking stations, monitor reverse charging, or power banks.
+
+**How to verify**: Plug in your Type-C charger and check whether the taskbar battery icon shows plugged-in status, or right-click the tray icon → **Open Log File** and look for `Power status changed: Offline -> Online`. If it appears, automatic switching works as expected.
+
+## Mode Comparison
+
+Descriptions quoted from MECHREVO Control Center:
+
+| Mode | Control Center Description |
+| --- | --- |
+| Workstation Mode (`HealthyMode`) | Recommended if you usually work plugged in without needing to carry the laptop on battery, helping extend battery lifespan. |
+| Long-life Mode (`PerformancedMode`) | Suitable for environments where you need to work on battery for extended periods. |
+
+> [!TIP]
+> Plugging in switches to Workstation Mode. If you plan to head out and want to charge to 100% while plugged in, right-click the tray icon → **Manual Switch** → **Long-life Mode**. Your manual choice will stay active until the next plug/unplug event.
+
+## Download & Usage
+
+1. Download `MechrevoAutoBatteryMode.exe` from the **Releases** page;
+2. Place it in a permanent folder (do not move or delete it afterward);
+3. Double-click to run. No window will pop up; a lightning icon will appear in the system tray:
+   - **Green**: Plugged in (AC)
+   - **Blue**: On battery (DC)
+4. Right-click the tray icon and check **Start with Windows** (`开机自动启动`).
+
+> [!NOTE]
+> Because the executable is not signed with a commercial code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"* on first run. Click **More info → Run anyway**, or build it yourself from source below.
+
+### Tray Menu Features
+
+- View current status (Running / Paused, Power source, Current mode)
+- Pause / Resume automatic switching
+- Manual mode switching (Workstation / Balanced / Long-life)
+- Toggle Start with Windows
+- Open log file
+- Exit
+
+## Build from Source
+
+No Visual Studio required—compile directly with the built-in Windows .NET Framework compiler:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+This generates `MechrevoAutoBatteryMode.exe` in the current directory.
+
+## How It Works
+
+1. Listens to native Windows power status change events (`PowerModeChanged`);
+2. When power source genuinely transitions between AC and DC, waits 1.5 seconds for debounce;
+3. Sends the mode switch command to Control Center's local service (`GCUBridge`, listening on loopback `127.0.0.1:13688`), identical to clicking inside Control Center;
+4. Verifies the change via the Windows Registry (retrying up to 3 times on failure) and logs the result to `auto_battery_mode.log` in the same directory.
+
+No administrator privileges required, no internet access, and no telemetry or data collection.
+
+## Uninstall
+
+1. Right-click the tray icon → uncheck **Start with Windows** → **Exit**;
+2. Delete `MechrevoAutoBatteryMode.exe` and `auto_battery_mode.log`.
+
+## Disclaimer
+
+- This is an unofficial personal project and is not affiliated with MECHREVO.
+- It only invokes existing mode-switching interfaces exposed by Control Center and does not modify BIOS, EC firmware, or drivers.
+- Use at your own risk; the author is not responsible for any issues resulting from using this tool.
+
+## License
 
 [MIT License](LICENSE)
